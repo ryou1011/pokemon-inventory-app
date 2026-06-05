@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Card Tracker",
+    "slug": "pokemon-inventory-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.yourname.cardtracker",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Used to photograph cards for transactions.",
+        "NSPhotoLibraryUsageDescription": "Used to attach card photos from your library."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "package": "com.yourname.cardtracker",
+      "permissions": ["CAMERA", "READ_MEDIA_IMAGES"]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "cardtracker",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Used to attach card photos from your library.",
+          "cameraPermission": "Used to photograph cards for transactions."
+        }
+      ]
+    ]
+  }
+}
