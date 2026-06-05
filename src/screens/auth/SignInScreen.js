@@ -15,10 +15,15 @@ export default function SignInScreen() {
   async function handleSubmit() {
     setError('');
     setLoading(true);
-    const fn = mode === 'signin' ? signIn : signUp;
-    const { error: e } = await fn(email, password);
-    if (e) setError(e.message);
-    setLoading(false);
+    try {
+      const fn = mode === 'signin' ? signIn : signUp;
+      const { error: e } = await fn(email, password);
+      if (e) setError(e.message);
+    } catch (err) {
+      setError(err?.message ?? 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

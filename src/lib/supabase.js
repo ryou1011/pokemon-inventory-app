@@ -2,7 +2,9 @@ import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const SUPABASE_URL = 'https://ofzqhbpgihztnfhnklbp.supabase.co/rest/v1/';
+// Must be the bare project URL — supabase-js appends /rest/v1, /auth/v1,
+// /storage/v1 itself. Do NOT include a path suffix here.
+const SUPABASE_URL = 'https://ofzqhbpgihztnfhnklbp.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9menFoYnBnaWh6dG5maG5rbGJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2Mjk5NjYsImV4cCI6MjA5NjIwNTk2Nn0.XOEPXWIQLkkFU6TANAXVAuamBSo2lxJRFwZ4tO7u3JI';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {

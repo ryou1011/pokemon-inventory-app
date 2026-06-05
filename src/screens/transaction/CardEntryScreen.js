@@ -5,7 +5,8 @@ import PrimaryButton from '../../components/PrimaryButton';
 import CardInput from '../../components/CardInput';
 import { colors, spacing, typography } from '../../theme';
 
-const EMPTY_CARD = () => ({ cardType: 'single', cardName: '', condition: '', grade: '', price: '' });
+let cardIdCounter = 0;
+const EMPTY_CARD = () => ({ id: ++cardIdCounter, cardType: 'single', cardName: '', condition: '', grade: '', price: '' });
 
 export default function CardEntryScreen({ navigation, route }) {
   const { type, photoUri } = route.params;
@@ -40,7 +41,7 @@ export default function CardEntryScreen({ navigation, route }) {
       )}
       {cards.map((card, i) => (
         <CardEntryBlock
-          key={i}
+          key={card.id}
           card={card}
           onChange={(updated) => updateCard(i, updated)}
           onRemove={() => removeCard(i)}

@@ -15,11 +15,17 @@ export default function JoinWorkspaceScreen({ route }) {
 
   async function handleJoin() {
     if (code.trim().length !== 6) return setError('Invite code must be 6 characters.');
+    if (!session?.user) return setError('Please sign in before joining a workspace.');
     setLoading(true);
     setError('');
-    const { error: e } = await joinWorkspace(code.trim(), session.user.id);
-    if (e) { setError(e.message); setLoading(false); return; }
-    await loadUserData(session.user.id);
+    try {
+      const { error: e } = await joinWorkspace(code.trim(), session.user.id);
+      if (e) { setError(e.message); setLoading(false); return; }
+      await loadUserData(session.user.id);
+    } catch (err) {
+      setError(err?.message ?? 'Something went wrong. Please try again.');
+      setLoading(false);
+    }
   }
 
   return (

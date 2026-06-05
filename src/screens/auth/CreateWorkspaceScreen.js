@@ -15,11 +15,17 @@ export default function CreateWorkspaceScreen() {
 
   async function handleCreate() {
     if (!name.trim()) return setError('Please enter a workspace name.');
+    if (!session?.user) return setError('Please sign in before creating a workspace.');
     setLoading(true);
     setError('');
-    const { error: e } = await createWorkspace(name.trim(), session.user.id);
-    if (e) { setError(e.message); setLoading(false); return; }
-    await loadUserData(session.user.id);
+    try {
+      const { error: e } = await createWorkspace(name.trim(), session.user.id);
+      if (e) { setError(e.message); setLoading(false); return; }
+      await loadUserData(session.user.id);
+    } catch (err) {
+      setError(err?.message ?? 'Something went wrong. Please try again.');
+      setLoading(false);
+    }
   }
 
   return (

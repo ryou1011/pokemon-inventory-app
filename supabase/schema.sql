@@ -94,7 +94,10 @@ create table public.transaction_items (
 -- ============================================================
 
 -- inventory: qty held per card identity per workspace
-create or replace view public.inventory as
+-- security_invoker=on makes the view run with the querying user's privileges so
+-- RLS on the underlying transactions/transaction_items tables is enforced
+-- (otherwise the view runs as owner and bypasses RLS — cross-tenant leak).
+create or replace view public.inventory with (security_invoker = on) as
 select
   t.workspace_id,
   ti.card_name,
@@ -114,7 +117,8 @@ group by
   ti.grade;
 
 -- pnl_summary: realized P&L per card identity per workspace
-create or replace view public.pnl_summary as
+-- security_invoker=on so RLS on the underlying tables is enforced (see inventory above).
+create or replace view public.pnl_summary with (security_invoker = on) as
 with in_agg as (
   select
     t.workspace_id,
