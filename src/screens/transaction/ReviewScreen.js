@@ -36,6 +36,6 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginBottom: spacing.md,
   },
-  badgeText: { color: '#fff', ...typography.caption, fontWeight: '700' },
+  badgeText: { color: colors.primaryButtonText, ...typography.caption, fontWeight: '700' },
   placeholder: { marginTop: spacing.md, marginBottom: spacing.lg },
 });

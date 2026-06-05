@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginVertical: spacing.sm,
   },
-  directionText: { color: '#fff', ...typography.caption, fontWeight: '600' },
+  directionText: { color: colors.primaryButtonText, ...typography.caption, fontWeight: '600' },
   addLink: { marginBottom: spacing.md },
   addLinkText: { ...typography.body, color: colors.primaryButton, fontWeight: '600' },
 });

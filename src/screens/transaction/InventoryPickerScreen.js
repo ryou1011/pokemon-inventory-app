@@ -35,10 +35,10 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: colors.buyBadge,
     borderRadius: 20,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
     paddingVertical: 4,
     marginVertical: spacing.sm,
   },
-  directionText: { color: '#fff', ...typography.caption, fontWeight: '600' },
+  directionText: { color: colors.primaryButtonText, ...typography.caption, fontWeight: '600' },
   placeholder: { marginTop: spacing.md, flex: 1 },
 });
