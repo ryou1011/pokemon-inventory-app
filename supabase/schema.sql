@@ -28,13 +28,23 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
+-- Helper function: generate a random 6-character alphanumeric invite code (A-Z, 0-9)
+create or replace function public.generate_invite_code()
+returns text language sql volatile as $$
+  select string_agg(
+    substr('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ceil(random() * 36)::int, 1),
+    ''
+  )
+  from generate_series(1, 6);
+$$;
+
 -- ============================================================
 -- WORKSPACES
 -- ============================================================
 create table public.workspaces (
   id          uuid primary key default gen_random_uuid(),
   name        text not null,
-  invite_code text unique not null default upper(substring(replace(gen_random_uuid()::text, '-', ''), 1, 6)),
+  invite_code text unique not null default public.generate_invite_code(),
   created_by  uuid not null references public.profiles(id) on delete restrict,
   created_at  timestamptz not null default now()
 );
