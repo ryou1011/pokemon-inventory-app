@@ -25,7 +25,10 @@
         "backgroundColor": "#FFFFFF"
       },
       "package": "com.yourname.cardtracker",
-      "permissions": ["CAMERA", "READ_MEDIA_IMAGES"]
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,7 +41,8 @@
           "photosPermission": "Used to attach card photos from your library.",
           "cameraPermission": "Used to photograph cards for transactions."
         }
-      ]
+      ],
+      "expo-asset"
     ]
   }
 }
