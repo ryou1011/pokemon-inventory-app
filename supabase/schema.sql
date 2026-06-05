@@ -16,7 +16,7 @@ create table public.profiles (
 
 -- Auto-create profile row when a new user signs up
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.profiles (id, email)
   values (new.id, new.email);
@@ -32,7 +32,7 @@ create trigger on_auth_user_created
 create or replace function public.generate_invite_code()
 returns text language sql volatile as $$
   select string_agg(
-    substr('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ceil(random() * 36)::int, 1),
+    substr('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', (floor(random() * 36) + 1)::int, 1),
     ''
   )
   from generate_series(1, 6);
@@ -115,35 +115,48 @@ group by
 
 -- pnl_summary: realized P&L per card identity per workspace
 create or replace view public.pnl_summary as
+with in_agg as (
+  select
+    t.workspace_id,
+    ti.card_name,
+    ti.card_type,
+    coalesce(ti.condition, '') as condition,
+    coalesce(ti.grade, '')     as grade,
+    avg(ti.price)              as avg_cost_basis
+  from public.transaction_items ti
+  join public.transactions t on t.id = ti.transaction_id
+  where ti.direction = 'in'
+  group by t.workspace_id, ti.card_name, ti.card_type,
+           coalesce(ti.condition, ''), coalesce(ti.grade, '')
+),
+out_agg as (
+  select
+    t.workspace_id,
+    ti.card_name,
+    ti.card_type,
+    coalesce(ti.condition, '') as condition,
+    coalesce(ti.grade, '')     as grade,
+    avg(ti.price)              as avg_sale_price,
+    count(*)                   as units_sold,
+    sum(ti.price)              as total_revenue
+  from public.transaction_items ti
+  join public.transactions t on t.id = ti.transaction_id
+  where ti.direction = 'out'
+  group by t.workspace_id, ti.card_name, ti.card_type,
+           coalesce(ti.condition, ''), coalesce(ti.grade, '')
+)
 select
-  t.workspace_id,
-  ti_out.card_name,
-  ti_out.card_type,
-  ti_out.condition,
-  ti_out.grade,
-  avg(ti_in.price)                          as avg_cost_basis,
-  avg(ti_out.price)                         as avg_sale_price,
-  sum(ti_out.price - ti_in.price)           as realized_pnl,
-  count(*)                                  as units_sold
-from public.transaction_items ti_out
-join public.transactions t          on t.id = ti_out.transaction_id
--- match cost basis from most-recent acquisition by card identity
-join public.transaction_items ti_in on
-  ti_in.card_name  = ti_out.card_name  and
-  ti_in.card_type  = ti_out.card_type  and
-  coalesce(ti_in.condition, '') = coalesce(ti_out.condition, '') and
-  coalesce(ti_in.grade, '')     = coalesce(ti_out.grade, '')     and
-  ti_in.direction  = 'in'
-join public.transactions t_in on
-  t_in.id = ti_in.transaction_id and
-  t_in.workspace_id = t.workspace_id
-where ti_out.direction = 'out'
-group by
-  t.workspace_id,
-  ti_out.card_name,
-  ti_out.card_type,
-  ti_out.condition,
-  ti_out.grade;
+  o.workspace_id,
+  o.card_name,
+  o.card_type,
+  o.condition,
+  o.grade,
+  i.avg_cost_basis,
+  o.avg_sale_price,
+  o.total_revenue - (i.avg_cost_basis * o.units_sold) as realized_pnl,
+  o.units_sold
+from out_agg o
+left join in_agg i using (workspace_id, card_name, card_type, condition, grade);
 
 -- ============================================================
 -- ROW LEVEL SECURITY
@@ -157,7 +170,7 @@ alter table public.transaction_items enable row level security;
 
 -- Helper: is the calling user a member of a workspace?
 create or replace function public.is_workspace_member(ws_id uuid)
-returns boolean language sql security definer as $$
+returns boolean language sql security definer set search_path = '' as $$
   select exists (
     select 1 from public.workspace_members
     where workspace_id = ws_id and user_id = auth.uid()
@@ -185,13 +198,23 @@ create policy "workspaces_select" on public.workspaces
 create policy "workspaces_insert" on public.workspaces
   for insert with check (created_by = auth.uid());
 create policy "workspaces_update" on public.workspaces
-  for update using (public.is_workspace_member(id));
+  for update
+  using (created_by = auth.uid())
+  with check (created_by = auth.uid());
 
 -- workspace_members: members can see their workspace's roster; anyone can insert (join)
 create policy "wm_select" on public.workspace_members
   for select using (public.is_workspace_member(workspace_id));
 create policy "wm_insert" on public.workspace_members
   for insert with check (user_id = auth.uid());
+
+-- allow a member to leave a workspace
+create policy "wm_delete" on public.workspace_members
+  for delete using (user_id = auth.uid());
+
+-- allow the workspace creator to delete their workspace
+create policy "workspaces_delete" on public.workspaces
+  for delete using (created_by = auth.uid());
 
 -- transactions: workspace members only
 create policy "transactions_select" on public.transactions
@@ -201,7 +224,9 @@ create policy "transactions_insert" on public.transactions
     public.is_workspace_member(workspace_id) and logged_by = auth.uid()
   );
 create policy "transactions_update" on public.transactions
-  for update using (public.is_workspace_member(workspace_id));
+  for update
+  using (public.is_workspace_member(workspace_id))
+  with check (public.is_workspace_member(workspace_id));
 create policy "transactions_delete" on public.transactions
   for delete using (public.is_workspace_member(workspace_id));
 
@@ -221,11 +246,14 @@ create policy "items_insert" on public.transaction_items
     )
   );
 create policy "items_update" on public.transaction_items
-  for update using (
-    exists (
-      select 1 from public.transactions t
-      where t.id = transaction_id and public.is_workspace_member(t.workspace_id)
-    )
+  for update
+  using (
+    exists (select 1 from public.transactions t
+            where t.id = transaction_id and public.is_workspace_member(t.workspace_id))
+  )
+  with check (
+    exists (select 1 from public.transactions t
+            where t.id = transaction_id and public.is_workspace_member(t.workspace_id))
   );
 create policy "items_delete" on public.transaction_items
   for delete using (
@@ -234,6 +262,14 @@ create policy "items_delete" on public.transaction_items
       where t.id = transaction_id and public.is_workspace_member(t.workspace_id)
     )
   );
+
+-- ============================================================
+-- INDEXES
+-- ============================================================
+create index on public.workspace_members (user_id);
+create index on public.transactions (workspace_id);
+create index on public.transactions (logged_by);
+create index on public.transaction_items (transaction_id);
 
 -- ============================================================
 -- STORAGE
