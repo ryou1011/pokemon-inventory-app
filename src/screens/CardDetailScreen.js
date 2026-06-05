@@ -7,7 +7,7 @@ export default function CardDetailScreen({ route }) {
   return (
     <View style={styles.container}>
       <Text style={typography.h2}>{card?.card_name ?? 'Card Detail'}</Text>
-      <Text style={typography.caption}>{card?.card_type} · {card?.condition ?? card?.grade}</Text>
+      <Text style={typography.caption}>{card?.card_type} · {card?.condition || card?.grade}</Text>
       <Text style={[typography.caption, styles.placeholder]}>Card detail — TODO</Text>
     </View>
   );
